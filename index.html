@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Змейка - Telegram</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            touch-action: manipulation;
+        }
+        
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #4CAF50;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            color: #bbbbbb;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+        
+        .game-container {
+            background: rgba(30, 30, 46, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            margin-bottom: 10px;
+            position: relative;
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 0 10px;
+        }
+        
+        .score-container {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            gap: 1px;
+            background: #2c2c44;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #3c3c5c;
+            aspect-ratio: 1 / 1;
+            margin-bottom: 10px;
+        }
+        
+        .cell {
+            background: #2a2a3e;
+            transition: background-color 0.1s;
+        }
+        
+        .snake {
+            background: #4CAF50;
+            border-radius: 2px;
+            position: relative;
+        }
+        
+        .snake-head {
+            background: #388E3C;
+            border-radius: 3px;
+            position: relative;
+        }
+        
+        .snake-head::before, .snake-head::after {
+            content: '';
+            position: absolute;
+            width: 20%;
+            height: 20%;
+            background: #000;
+            border-radius: 50%;
+        }
+        
+        .snake-head.right::before {
+            right: 25%;
+            top: 20%;
+        }
+        
+        .snake-head.right::after {
+            right: 25%;
+            bottom: 20%;
+            top: auto;
+        }
+        
+        .snake-head.left::before {
+            left: 25%;
+            top: 20%;
+        }
+        
+        .snake-head.left::after {
+            left: 25%;
+            bottom: 20%;
+            top: auto;
+        }
+        
+        .snake-head.up::before {
+            top: 25%;
+            left: 20%;
+        }
+        
+        .snake-head.up::after {
+            top: 25%;
+            right: 20%;
+            left: auto;
+        }
+        
+        .snake-head.down::before {
+            bottom: 25%;
+            left: 20%;
+            top: auto;
+        }
+        
+        .snake-head.down::after {
+            bottom: 25%;
+            right: 20%;
+            left: auto;
+            top: auto;
+        }
+        
+        .apple {
+            background: #F44336;
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .apple::before {
+            content: '';
+            position: absolute;
+            width: 20%;
+            height: 20%;
+            background: #4CAF50;
+            top: 10%;
+            left: 40%;
+            border-radius: 50%;
+        }
+        
+        .swipe-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+        
+        .menu {
+            background: rgba(30, 30, 46, 0.9);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .menu h2 {
+            margin-bottom: 20px;
+            color: #4CAF50;
+        }
+        
+        .menu p {
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        .btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+            width: 100%;
+            max-width: 200px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            background: #388E3C;
+            transform: translateY(-2px);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .game-over, .win-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            z-index: 10;
+        }
+        
+        .game-over.active, .win-screen.active {
+            display: flex;
+        }
+        
+        .game-over h2, .win-screen h2 {
+            color: #F44336;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .win-screen h2 {
+            color: #4CAF50;
+        }
+        
+        .game-over p, .win-screen p {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            background: rgba(30, 30, 46, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        .pause-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 15;
+            display: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        
+        .pause-btn.active {
+            display: block;
+        }
+        
+        .pause-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            z-index: 12;
+        }
+        
+        .pause-overlay.active {
+            display: flex;
+        }
+        
+        .pause-overlay h2 {
+            color: #4CAF50;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .pause-overlay .btn {
+            margin: 10px;
+        }
+        
+        .statistics {
+            background: rgba(30, 30, 46, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+        
+        .statistics h3 {
+            color: #4CAF50;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+        
+        .statistics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: left;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-label {
+            color: #bbbbbb;
+        }
+        
+        .stat-value {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .creator {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .telegram-link {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-top: 10px;
+            padding-top: 10px;
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .swipe-hint {
+            margin-top: 15px;
+            color: #bbbbbb;
+            font-size: 0.9rem;
+        }
+        
+        .sound-control {
+            position: absolute;
+            top: 15px;
+            right: 65px;
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 15;
+            display: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+        
+        .sound-control.active {
+            display: block;
+        }
+        
+        @media (max-width: 500px) {
+            .game-board {
+                gap: 0;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .game-container {
+                padding: 15px;
+            }
+            
+            .sound-control {
+                right: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Змейка</h1>
+        <p class="subtitle">Съедайте яблоки и растите!</p>
+        
+        <div class="game-container">
+            <button class="sound-control" id="sound-control">🔊</button>
+            <button class="pause-btn" id="pause-btn">⏸️</button>
+            
+            <div class="pause-overlay" id="pause-overlay">
+                <h2>Пауза</h2>
+                <button class="btn" id="resume-btn">Продолжить</button>
+                <button class="btn" id="restart-from-pause">Начать заново</button>
+                <button class="btn" id="menu-from-pause">Меню</button>
+            </div>
+            
+            <div class="game-header">
+                <div class="score-container">Счёт: <span id="score">0</span></div>
+            </div>
+            
+            <div class="game-board" id="game-board">
+                <!-- Игровое поле будет сгенерировано JavaScript -->
+            </div>
+            
+            <div class="swipe-area" id="swipe-area"></div>
+            
+            <div class="swipe-hint">Управление: свайпы в нужном направлении</div>
+            
+            <div class="game-over" id="game-over">
+                <h2>Игра окончена!</h2>
+                <p>Ваш счёт: <span id="final-score">0</span></p>
+                <button class="btn" id="restart-btn">Играть снова</button>
+            </div>
+            
+            <div class="win-screen" id="win-screen">
+                <h2>Победа!</h2>
+                <p>Вы заполнили всё поле!</p>
+                <p>Ваш счёт: <span id="win-score">0</span></p>
+                <button class="btn" id="win-restart-btn">Играть снова</button>
+            </div>
+        </div>
+        
+        <div class="statistics" id="statistics">
+            <h3>Ваша статистика за этот игровой сеанс:</h3>
+            <div class="statistics-grid">
+                <div class="stat-item">
+                    <span class="stat-label">Рекорд:</span>
+                    <span class="stat-value" id="stat-high-score">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Всего яблок:</span>
+                    <span class="stat-value" id="stat-total-apples">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Начато игр:</span>
+                    <span class="stat-value" id="stat-games-started">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Побед:</span>
+                    <span class="stat-value" id="stat-wins">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Поражений:</span>
+                    <span class="stat-value" id="stat-losses">0</span>
+                </div>
+                <div class="stat-item creator">
+                    <span class="stat-label">Создатель игры:</span>
+                    <span class="stat-value">@Spookytimepubg</span>
+                </div>
+                <div class="telegram-link">
+                    Автора игры можно найти в Telegram
+                </div>
+            </div>
+        </div>
+        
+        <div class="menu" id="start-menu">
+            <h2>Добро пожаловать в Змейку!</h2>
+            <p>Управляйте змейкой с помощью свайпов на экране или клавиш на клавиатуре.</p>
+            <p>Съедайте яблоки, чтобы расти и увеличивать счёт.</p>
+            <p>Избегайте столкновений с собой!</p>
+            <button class="btn" id="start-btn">Начать игру</button>
+            <div class="instructions">
+                <p><strong>Управление:</strong></p>
+                <p>Стрелки или WASD - движение</p>
+                <p>Пробел - пауза</p>
+                <p>Свайпы на телефоне - движение</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Константы игры
+            const BOARD_SIZE = 15;
+            const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
+            const DEMO_APPLES_TO_EAT = 5;
+            
+            // Элементы DOM
+            const gameBoard = document.getElementById('game-board');
+            const scoreElement = document.getElementById('score');
+            const finalScoreElement = document.getElementById('final-score');
+            const winScoreElement = document.getElementById('win-score');
+            const startMenu = document.getElementById('start-menu');
+            const gameOverScreen = document.getElementById('game-over');
+            const winScreen = document.getElementById('win-screen');
+            const startBtn = document.getElementById('start-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const winRestartBtn = document.getElementById('win-restart-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const pauseOverlay = document.getElementById('pause-overlay');
+            const resumeBtn = document.getElementById('resume-btn');
+            const restartFromPauseBtn = document.getElementById('restart-from-pause');
+            const menuFromPauseBtn = document.getElementById('menu-from-pause');
+            const swipeArea = document.getElementById('swipe-area');
+            const soundControl = document.getElementById('sound-control');
+            
+            // Элементы статистики
+            const statistics = document.getElementById('statistics');
+            const statHighScore = document.getElementById('stat-high-score');
+            const statTotalApples = document.getElementById('stat-total-apples');
+            const statGamesStarted = document.getElementById('stat-games-started');
+            const statWins = document.getElementById('stat-wins');
+            const statLosses = document.getElementById('stat-losses');
+            
+            // Переменные игры
+            let snake = [];
+            let food = {};
+            let direction = 'right';
+            let nextDirection = 'right';
+            let gameInterval;
+            let score = 0;
+            let gameRunning = false;
+            let gamePaused = false;
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let isDemoMode = true;
+            let demoScore = 0;
+            let demoApplesEaten = 0;
+            let demoInterval;
+            
+            // Статистика
+            let highScore = 0;
+            let totalApples = 0;
+            let gamesStarted = 0;
+            let wins = 0;
+            let losses = 0;
+            
+            // Звуковая система
+            let audioContext;
+            let soundEnabled = true;
+            let backgroundMusicPlaying = false;
+            let pauseMusicPlaying = false;
+            let musicInterval;
+            let currentMelody = [];
+            let currentNote = 0;
+            
+            // Инициализация аудио
+            function initAudio() {
+                try {
+                    // Создаем AudioContext для работы со звуком
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    
+                    console.log("Аудио система инициализирована");
+                } catch (e) {
+                    console.error("Ошибка инициализации аудио:", e);
+                    soundEnabled = false;
+                    soundControl.textContent = '🔇';
+                }
+            }
+            
+            // Создание фоновой музыки в пиксельном стиле
+            function createBackgroundMusic() {
+                if (!soundEnabled || !audioContext) return;
+                
+                try {
+                    // Пиксельная мелодия - простая и веселая
+                    currentMelody = [
+                        { note: 523.25, duration: 0.3 }, // C5
+                        { note: 659.25, duration: 0.3 }, // E5
+                        { note: 783.99, duration: 0.3 }, // G5
+                        { note: 1046.50, duration: 0.6 }, // C6
+                        { note: 783.99, duration: 0.3 }, // G5
+                        { note: 659.25, duration: 0.3 }, // E5
+                        { note: 523.25, duration: 0.6 }, // C5
+                        { note: 0, duration: 0.3 }, // Пауза
+                        { note: 523.25, duration: 0.3 }, // C5
+                        { note: 659.25, duration: 0.3 }, // E5
+                        { note: 783.99, duration: 0.3 }, // G5
+                        { note: 880.00, duration: 0.6 }, // A5
+                        { note: 783.99, duration: 0.3 }, // G5
+                        { note: 659.25, duration: 0.3 }, // E5
+                        { note: 587.33, duration: 0.6 }, // D5
+                        { note: 0, duration: 0.3 } // Пауза
+                    ];
+                    
+                    currentNote = 0;
+                    
+                    function playNextNote() {
+                        if (!soundEnabled || !backgroundMusicPlaying) return;
+                        
+                        const note = currentMelody[currentNote];
+                        
+                        if (note.note > 0) {
+                            const oscillator = audioContext.createOscillator();
+                            const gainNode = audioContext.createGain();
+                            
+                            // Используем квадратную волну для пиксельного звука
+                            oscillator.type = 'square';
+                            oscillator.frequency.setValueAtTime(note.note, audioContext.currentTime);
+                            
+                            // Громкость для фоновой музыки уменьшена в 2 раза (с 0.15 до 0.075)
+                            gainNode.gain.setValueAtTime(0.075, audioContext.currentTime);
+                            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + note.duration);
+                            
+                            oscillator.connect(gainNode);
+                            gainNode.connect(audioContext.destination);
+                            
+                            oscillator.start();
+                            oscillator.stop(audioContext.currentTime + note.duration);
+                        }
+                        
+                        currentNote = (currentNote + 1) % currentMelody.length;
+                    }
+                    
+                    // Запускаем воспроизведение мелодии
+                    backgroundMusicPlaying = true;
+                    playNextNote();
+                    if (musicInterval) clearInterval(musicInterval);
+                    musicInterval = setInterval(playNextNote, 350); // Интервал между нотами
+                    
+                } catch (e) {
+                    console.error("Ошибка создания фоновой музыки:", e);
+                }
+            }
+            
+            // Создание спокойной музыки для паузы
+            function createPauseMusic() {
+                if (!soundEnabled || !audioContext) return;
+                
+                try {
+                    // Спокойная пиксельная мелодия для паузы
+                    currentMelody = [
+                        { note: 392.00, duration: 0.4 }, // G4
+                        { note: 440.00, duration: 0.4 }, // A4
+                        { note: 493.88, duration: 0.4 }, // B4
+                        { note: 523.25, duration: 0.8 }, // C5
+                        { note: 493.88, duration: 0.4 }, // B4
+                        { note: 440.00, duration: 0.4 }, // A4
+                        { note: 392.00, duration: 0.8 }, // G4
+                        { note: 0, duration: 0.4 }, // Пауза
+                        { note: 349.23, duration: 0.4 }, // F4
+                        { note: 392.00, duration: 0.4 }, // G4
+                        { note: 440.00, duration: 0.4 }, // A4
+                        { note: 493.88, duration: 0.8 }, // B4
+                        { note: 440.00, duration: 0.4 }, // A4
+                        { note: 392.00, duration: 0.4 }, // G4
+                        { note: 349.23, duration: 0.8 }, // F4
+                        { note: 0, duration: 0.4 } // Пауза
+                    ];
+                    
+                    currentNote = 0;
+                    
+                    function playNextNote() {
+                        if (!soundEnabled || !pauseMusicPlaying) return;
+                        
+                        const note = currentMelody[currentNote];
+                        
+                        if (note.note > 0) {
+                            const oscillator = audioContext.createOscillator();
+                            const gainNode = audioContext.createGain();
+                            
+                            // Используем синусоидальную волну для более мягкого звука
+                            oscillator.type = 'sine';
+                            oscillator.frequency.setValueAtTime(note.note, audioContext.currentTime);
+                            
+                            // Тихая громкость для музыки паузы (оставлена прежней)
+                            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + note.duration);
+                            
+                            oscillator.connect(gainNode);
+                            gainNode.connect(audioContext.destination);
+                            
+                            oscillator.start();
+                            oscillator.stop(audioContext.currentTime + note.duration);
+                        }
+                        
+                        currentNote = (currentNote + 1) % currentMelody.length;
+                    }
+                    
+                    // Запускаем воспроизведение мелодии
+                    pauseMusicPlaying = true;
+                    playNextNote();
+                    if (musicInterval) clearInterval(musicInterval);
+                    musicInterval = setInterval(playNextNote, 500); // Медленнее для спокойной музыки
+                    
+                } catch (e) {
+                    console.error("Ошибка создания музыки для паузы:", e);
+                }
+            }
+            
+            // Остановка всей музыки
+            function stopAllMusic() {
+                backgroundMusicPlaying = false;
+                pauseMusicPlaying = false;
+                if (musicInterval) {
+                    clearInterval(musicInterval);
+                    musicInterval = null;
+                }
+            }
+            
+            // Воспроизведение звука получения очков (громкость оставлена прежней)
+            function playScoreSound() {
+                if (!soundEnabled || !audioContext) return;
+                
+                try {
+                    // Создаем короткий позитивный звук для получения очков
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    // Используем квадратную волну для пиксельного звука
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+                    oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime + 0.1); // E5
+                    oscillator.frequency.setValueAtTime(783.99, audioContext.currentTime + 0.2); // G5
+                    
+                    // Громкий и короткий звук (громкость оставлена прежней - 0.7)
+                    gainNode.gain.setValueAtTime(0.7, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                } catch (e) {
+                    console.error("Ошибка воспроизведения звука:", e);
+                }
+            }
+            
+            // Воспроизведение звука щелчка
+            function playClickSound() {
+                if (!soundEnabled || !audioContext) return;
+                
+                try {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                    
+                    gainNode.gain.setValueAtTime(0.6, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                } catch (e) {
+                    console.error("Ошибка воспроизведения звука:", e);
+                }
+            }
+            
+            // Воспроизведение звука поражения
+            function playGameOverSound() {
+                if (!soundEnabled || !audioContext) return;
+                
+                try {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.type = 'square';
+                    oscillator.frequency.setValueAtTime(220, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(110, audioContext.currentTime + 0.5);
+                    
+                    gainNode.gain.setValueAtTime(0.8, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                } catch (e) {
+                    console.error("Ошибка воспроизведения звука:", e);
+                }
+            }
+            
+            // Воспроизведение звука победы
+            function playWinSound() {
+                if (!soundEnabled || !audioContext) return;
+                
+                try {
+                    // Создаем победную мелодию в пиксельном стиле
+                    const notes = [523.25, 659.25, 783.99, 1046.50, 1174.66, 1318.51, 1567.98, 2093.00]; // C5, E5, G5, C6, D6, E6, G6, C7
+                    const times = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7];
+                    
+                    for (let i = 0; i < notes.length; i++) {
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.type = 'square';
+                        oscillator.frequency.setValueAtTime(notes[i], audioContext.currentTime + times[i]);
+                        
+                        gainNode.gain.setValueAtTime(0.6, audioContext.currentTime + times[i]);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + times[i] + 0.3);
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.start(audioContext.currentTime + times[i]);
+                        oscillator.stop(audioContext.currentTime + times[i] + 0.3);
+                    }
+                } catch (e) {
+                    console.error("Ошибка воспроизведения звука:", e);
+                }
+            }
+            
+            // Переключение звука
+            function toggleSound() {
+                soundEnabled = !soundEnabled;
+                soundControl.textContent = soundEnabled ? '🔊' : '🔇';
+                
+                if (soundEnabled) {
+                    if (audioContext) {
+                        audioContext.resume();
+                    }
+                    if (gameRunning && !gamePaused && !isDemoMode) {
+                        // Если игра идет и не на паузе - включаем фоновую музыку
+                        createBackgroundMusic();
+                    } else if (gameRunning && gamePaused && !isDemoMode) {
+                        // Если игра на паузе - включаем музыку паузы
+                        createPauseMusic();
+                    }
+                } else {
+                    // Останавливаем всю музыку при выключении звука
+                    stopAllMusic();
+                }
+                
+                playClickSound();
+            }
+            
+            // Возврат в меню
+            function returnToMenu() {
+                // Останавливаем игру
+                gameRunning = false;
+                clearInterval(gameInterval);
+                
+                // Скрываем игровые элементы
+                pauseBtn.classList.remove('active');
+                soundControl.classList.remove('active');
+                pauseOverlay.classList.remove('active');
+                gameOverScreen.classList.remove('active');
+                winScreen.classList.remove('active');
+                
+                // Показываем меню
+                startMenu.classList.remove('hidden');
+                
+                // Останавливаем музыку
+                stopAllMusic();
+                
+                // Запускаем демо-режим
+                startDemo();
+                
+                // Воспроизводим звук щелчка
+                playClickSound();
+            }
+            
+            // Обновление статистики
+            function updateStatistics() {
+                statHighScore.textContent = highScore;
+                statTotalApples.textContent = totalApples;
+                statGamesStarted.textContent = gamesStarted;
+                statWins.textContent = wins;
+                statLosses.textContent = losses;
+            }
+            
+            // Инициализация игрового поля
+            function initializeBoard() {
+                gameBoard.innerHTML = '';
+                gameBoard.style.gridTemplateColumns = `repeat(${BOARD_SIZE}, 1fr)`;
+                gameBoard.style.gridTemplateRows = `repeat(${BOARD_SIZE}, 1fr)`;
+                
+                for (let i = 0; i < CELL_COUNT; i++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.setAttribute('data-index', i);
+                    gameBoard.appendChild(cell);
+                }
+            }
+            
+            // Инициализация змейки (одна клетка)
+            function initializeSnake() {
+                snake = [
+                    {x: Math.floor(BOARD_SIZE / 2), y: Math.floor(BOARD_SIZE / 2)}
+                ];
+                direction = 'right';
+                nextDirection = 'right';
+            }
+            
+            // Генерация еды
+            function generateFood() {
+                // Если все клетки заняты - победа
+                if (snake.length >= CELL_COUNT) {
+                    winGame();
+                    return;
+                }
+                
+                let newFood;
+                let attempts = 0;
+                const maxAttempts = 100; // Защита от бесконечного цикла
+                
+                do {
+                    newFood = {
+                        x: Math.floor(Math.random() * BOARD_SIZE),
+                        y: Math.floor(Math.random() * BOARD_SIZE)
+                    };
+                    attempts++;
+                } while (
+                    snake.some(segment => segment.x === newFood.x && segment.y === newFood.y) && 
+                    attempts < maxAttempts
+                );
+                
+                // Если не нашли свободную клетку, ищем первую попавшуюся
+                if (attempts >= maxAttempts) {
+                    for (let y = 0; y < BOARD_SIZE; y++) {
+                        for (let x = 0; x < BOARD_SIZE; x++) {
+                            if (!snake.some(segment => segment.x === x && segment.y === y)) {
+                                food = {x, y};
+                                return;
+                            }
+                        }
+                    }
+                    // Если все клетки заняты - победа!
+                    winGame();
+                    return;
+                }
+                
+                food = newFood;
+            }
+            
+            // Отрисовка игры
+            function renderGame() {
+                // Очистка поля
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.className = 'cell';
+                });
+                
+                // Отрисовка змейки
+                snake.forEach((segment, index) => {
+                    const cellIndex = segment.y * BOARD_SIZE + segment.x;
+                    const cell = document.querySelector(`.cell[data-index="${cellIndex}"]`);
+                    
+                    if (index === 0) {
+                        cell.classList.add('snake-head', direction);
+                    } else {
+                        cell.classList.add('snake');
+                    }
+                });
+                
+                // Отрисовка еды
+                if (food && food.x !== undefined && food.y !== undefined) {
+                    const foodIndex = food.y * BOARD_SIZE + food.x;
+                    const foodCell = document.querySelector(`.cell[data-index="${foodIndex}"]`);
+                    if (foodCell) {
+                        foodCell.classList.add('apple');
+                    }
+                }
+            }
+            
+            // Движение змейки
+            function moveSnake() {
+                direction = nextDirection;
+                
+                // Создание новой головы
+                const head = {...snake[0]};
+                
+                switch(direction) {
+                    case 'up':
+                        head.y = head.y - 1;
+                        break;
+                    case 'down':
+                        head.y = head.y + 1;
+                        break;
+                    case 'left':
+                        head.x = head.x - 1;
+                        break;
+                    case 'right':
+                        head.x = head.x + 1;
+                        break;
+                }
+                
+                // Проверка на выход за границы
+                if (head.x < 0 || head.x >= BOARD_SIZE || head.y < 0 || head.y >= BOARD_SIZE) {
+                    if (isDemoMode) {
+                        // В демо-режиме просто перезапускаем демо
+                        restartDemo();
+                        return;
+                    } else {
+                        gameOver();
+                        return;
+                    }
+                }
+                
+                // Проверка на столкновение с собой
+                if (snake.some((segment, index) => index > 0 && segment.x === head.x && segment.y === head.y)) {
+                    if (isDemoMode) {
+                        // В демо-режиме просто перезапускаем демо
+                        restartDemo();
+                        return;
+                    } else {
+                        gameOver();
+                        return;
+                    }
+                }
+                
+                // Добавление новой головы
+                snake.unshift(head);
+                
+                // Проверка на съедание еды
+                if (head.x === food.x && head.y === food.y) {
+                    if (isDemoMode) {
+                        demoScore += 1;
+                        demoApplesEaten += 1;
+                        scoreElement.textContent = demoScore;
+                    } else {
+                        score += 1;
+                        totalApples += 1;
+                        scoreElement.textContent = score;
+                        playScoreSound(); // Воспроизводим звук получения очков
+                    }
+                    
+                    // Проверка на победу
+                    if (snake.length === CELL_COUNT) {
+                        if (isDemoMode) {
+                            // В демо-режиме просто перезапускаем демо
+                            restartDemo();
+                            return;
+                        } else {
+                            winGame();
+                            return;
+                        }
+                    }
+                    
+                    generateFood();
+                } else {
+                    // Удаление хвоста, если еда не съедена
+                    snake.pop();
+                }
+                
+                renderGame();
+            }
+            
+            // Движение змейки в демо-режиме
+            function moveSnakeDemo() {
+                // Умный бот для демо-режима
+                if (demoApplesEaten < DEMO_APPLES_TO_EAT) {
+                    // Двигаемся к яблоку
+                    const head = snake[0];
+                    const dx = food.x - head.x;
+                    const dy = food.y - head.y;
+                    
+                    // Пытаемся двигаться в направлении яблока
+                    let possibleDirections = [];
+                    
+                    if (dx > 0 && direction !== 'left') possibleDirections.push('right');
+                    if (dx < 0 && direction !== 'right') possibleDirections.push('left');
+                    if (dy > 0 && direction !== 'up') possibleDirections.push('down');
+                    if (dy < 0 && direction !== 'down') possibleDirections.push('up');
+                    
+                    // Если нет прямого пути к яблоку, выбираем случайное безопасное направление
+                    if (possibleDirections.length === 0) {
+                        if (direction !== 'left') possibleDirections.push('right');
+                        if (direction !== 'right') possibleDirections.push('left');
+                        if (direction !== 'down') possibleDirections.push('up');
+                        if (direction !== 'up') possibleDirections.push('down');
+                    }
+                    
+                    // Выбираем направление
+                    if (possibleDirections.length > 0) {
+                        nextDirection = possibleDirections[Math.floor(Math.random() * possibleDirections.length)];
+                    }
+                } else {
+                    // После 5 яблок двигаемся к стене для смерти
+                    const head = snake[0];
+                    
+                    // Выбираем ближайшую стену
+                    const distToLeft = head.x;
+                    const distToRight = BOARD_SIZE - 1 - head.x;
+                    const distToTop = head.y;
+                    const distToBottom = BOARD_SIZE - 1 - head.y;
+                    
+                    const minDist = Math.min(distToLeft, distToRight, distToTop, distToBottom);
+                    
+                    if (minDist === distToLeft) {
+                        nextDirection = 'left';
+                    } else if (minDist === distToRight) {
+                        nextDirection = 'right';
+                    } else if (minDist === distToTop) {
+                        nextDirection = 'up';
+                    } else {
+                        nextDirection = 'down';
+                    }
+                }
+                
+                moveSnake();
+            }
+            
+            // Обработка нажатий клавиш
+            function handleKeyDown(e) {
+                if (!gameRunning || gamePaused || isDemoMode) return;
+                
+                switch(e.key) {
+                    case 'ArrowUp':
+                    case 'w':
+                    case 'W':
+                        if (direction !== 'down') nextDirection = 'up';
+                        e.preventDefault();
+                        break;
+                    case 'ArrowDown':
+                    case 's':
+                    case 'S':
+                        if (direction !== 'up') nextDirection = 'down';
+                        e.preventDefault();
+                        break;
+                    case 'ArrowLeft':
+                    case 'a':
+                    case 'A':
+                        if (direction !== 'right') nextDirection = 'left';
+                        e.preventDefault();
+                        break;
+                    case 'ArrowRight':
+                    case 'd':
+                    case 'D':
+                        if (direction !== 'left') nextDirection = 'right';
+                        e.preventDefault();
+                        break;
+                    case ' ':
+                        togglePause();
+                        e.preventDefault();
+                        break;
+                }
+            }
+            
+            // Настройка свайпов для мобильных устройств
+            function setupSwipeControls() {
+                swipeArea.addEventListener('touchstart', (e) => {
+                    if (isDemoMode) return;
+                    touchStartX = e.changedTouches[0].screenX;
+                    touchStartY = e.changedTouches[0].screenY;
+                    e.preventDefault();
+                }, { passive: false });
+                
+                swipeArea.addEventListener('touchend', (e) => {
+                    if (!gameRunning || gamePaused || isDemoMode) return;
+                    
+                    const touchEndX = e.changedTouches[0].screenX;
+                    const touchEndY = e.changedTouches[0].screenY;
+                    
+                    const diffX = touchEndX - touchStartX;
+                    const diffY = touchEndY - touchStartY;
+                    
+                    // Определяем направление свайпа
+                    if (Math.abs(diffX) > Math.abs(diffY)) {
+                        // Горизонтальный свайп
+                        if (diffX > 0 && direction !== 'left') {
+                            nextDirection = 'right';
+                        } else if (diffX < 0 && direction !== 'right') {
+                            nextDirection = 'left';
+                        }
+                    } else {
+                        // Вертикальный свайп
+                        if (diffY > 0 && direction !== 'up') {
+                            nextDirection = 'down';
+                        } else if (diffY < 0 && direction !== 'down') {
+                            nextDirection = 'up';
+                        }
+                    }
+                    
+                    e.preventDefault();
+                }, { passive: false });
+            }
+            
+            // Начало игры
+            function startGame() {
+                isDemoMode = false;
+                gamesStarted += 1;
+                startMenu.classList.add('hidden');
+                gameOverScreen.classList.remove('active');
+                winScreen.classList.remove('active');
+                pauseOverlay.classList.remove('active');
+                pauseBtn.classList.add('active');
+                soundControl.classList.add('active');
+                
+                clearInterval(demoInterval);
+                
+                initializeSnake();
+                generateFood();
+                score = 0;
+                scoreElement.textContent = score;
+                
+                gameRunning = true;
+                gamePaused = false;
+                
+                renderGame();
+                
+                clearInterval(gameInterval);
+                gameInterval = setInterval(moveSnake, 200);
+                
+                // Запускаем фоновую музыку при начале игры
+                stopAllMusic();
+                if (soundEnabled) {
+                    createBackgroundMusic();
+                }
+                
+                updateStatistics();
+                
+                // Воспроизводим звук щелчка при начале игры
+                playClickSound();
+            }
+            
+            // Конец игры
+            function gameOver() {
+                gameRunning = false;
+                clearInterval(gameInterval);
+                pauseBtn.classList.remove('active');
+                soundControl.classList.remove('active');
+                
+                if (score > highScore) {
+                    highScore = score;
+                }
+                
+                losses += 1;
+                finalScoreElement.textContent = score;
+                gameOverScreen.classList.add('active');
+                
+                // Останавливаем всю музыку
+                stopAllMusic();
+                
+                // Воспроизводим звук поражения
+                playGameOverSound();
+                
+                updateStatistics();
+            }
+            
+            // Победа в игре
+            function winGame() {
+                gameRunning = false;
+                clearInterval(gameInterval);
+                pauseBtn.classList.remove('active');
+                soundControl.classList.remove('active');
+                
+                if (score > highScore) {
+                    highScore = score;
+                }
+                
+                wins += 1;
+                winScoreElement.textContent = score;
+                winScreen.classList.add('active');
+                
+                // Останавливаем всю музыку
+                stopAllMusic();
+                
+                // Воспроизводим звук победы
+                playWinSound();
+                
+                updateStatistics();
+            }
+            
+            // Пауза игры
+            function togglePause() {
+                if (!gameRunning || isDemoMode) return;
+                
+                gamePaused = !gamePaused;
+                
+                if (gamePaused) {
+                    clearInterval(gameInterval);
+                    pauseBtn.textContent = '▶️';
+                    pauseOverlay.classList.add('active');
+                    
+                    // Переключаем музыку на музыку паузы
+                    stopAllMusic();
+                    if (soundEnabled) {
+                        createPauseMusic();
+                    }
+                } else {
+                    gameInterval = setInterval(moveSnake, 200);
+                    pauseBtn.textContent = '⏸️';
+                    pauseOverlay.classList.remove('active');
+                    
+                    // Возвращаем фоновую музыку при продолжении игры
+                    stopAllMusic();
+                    if (soundEnabled) {
+                        createBackgroundMusic();
+                    }
+                }
+                
+                // Воспроизводим звук щелчка при паузе/возобновлении
+                playClickSound();
+            }
+            
+            // Запуск демо-режима
+            function startDemo() {
+                isDemoMode = true;
+                startMenu.classList.remove('hidden');
+                gameOverScreen.classList.remove('active');
+                winScreen.classList.remove('active');
+                pauseOverlay.classList.remove('active');
+                pauseBtn.classList.remove('active');
+                soundControl.classList.remove('active');
+                
+                initializeSnake();
+                generateFood();
+                demoScore = 0;
+                demoApplesEaten = 0;
+                scoreElement.textContent = demoScore;
+                
+                gameRunning = true;
+                gamePaused = false;
+                
+                renderGame();
+                
+                clearInterval(demoInterval);
+                demoInterval = setInterval(moveSnakeDemo, 200);
+                
+                // Останавливаем музыку в демо-режиме
+                stopAllMusic();
+            }
+            
+            // Перезапуск демо-режима
+            function restartDemo() {
+                clearInterval(demoInterval);
+                setTimeout(startDemo, 1000);
+            }
+            
+            // Инициализация игры
+            function init() {
+                initializeBoard();
+                setupSwipeControls();
+                
+                // Изначально скрываем экраны окончания игры
+                gameOverScreen.classList.remove('active');
+                winScreen.classList.remove('active');
+                pauseOverlay.classList.remove('active');
+                pauseBtn.classList.remove('active');
+                soundControl.classList.remove('active');
+                
+                // Инициализация статистики
+                updateStatistics();
+                
+                // Инициализация аудио системы
+                initAudio();
+                
+                // Настройка обработчиков событий
+                startBtn.addEventListener('click', () => {
+                    playClickSound();
+                    startGame();
+                });
+                restartBtn.addEventListener('click', () => {
+                    playClickSound();
+                    startGame();
+                });
+                winRestartBtn.addEventListener('click', () => {
+                    playClickSound();
+                    startGame();
+                });
+                
+                pauseBtn.addEventListener('click', togglePause);
+                resumeBtn.addEventListener('click', togglePause);
+                restartFromPauseBtn.addEventListener('click', () => {
+                    playClickSound();
+                    startGame();
+                });
+                menuFromPauseBtn.addEventListener('click', returnToMenu);
+                
+                soundControl.addEventListener('click', toggleSound);
+                
+                document.addEventListener('keydown', handleKeyDown);
+                
+                // Запускаем демо-режим
+                startDemo();
+            }
+            
+            // Запуск игры
+            init();
+        });
+    </script>
+</body>
+</html>
